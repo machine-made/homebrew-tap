@@ -1545,8 +1545,6 @@ jobs:
               sys.exit(main(sys.argv[1:]))
           MERGE_REVIEW_PY
           }
-          # An independent agent review of this exact head, recorded as a PR comment, also passes.
-          verify_gate agent-review && exit 0
           if [ "$CHECKOUT_OUTCOME" = success ] &&
              [ "$cu_title" = "AI review not needed for merge commit" ] &&
              { [ "$cu_concl" = success ] || [ "$cu_concl" = neutral ] || [ "$cu_concl" = skipped ]; } &&
