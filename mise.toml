@@ -1,0 +1,13 @@
+# Tool versions for `mise run check`. `brew audit` needs macOS or Homebrew and is not part of it.
+[tools]
+actionlint = "1.7.12"
+shellcheck = "0.12.0"
+zizmor = "1.33.1"
+
+[tasks.check]
+description = "Lint the workflows and check the casks"
+run = [
+  "actionlint",
+  "zizmor --offline --min-severity high .github/workflows",
+  "ruby tools/check_casks.rb",
+]
