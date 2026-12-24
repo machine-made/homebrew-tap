@@ -858,17 +858,27 @@ jobs:
               read_comments: Callable[
                   [str, int], list[dict[str, object]]
               ] = pull_request_comments,
+              read_pr: Callable[[str, int], PullRequestInfo] = pull_request_info,
           ) -> tuple[bool, str]:
               """Accept a head that an independent agent review covers.
 
               The review is a PR comment whose whole text is
               `agent-review: pass <head sha> <card id>`. A person with owner or member
               or collaborator rights writes it, never the PR author, and the sha ties it to this head:
-              any later push needs a new comment.
+              any later push needs a new comment. An edited comment does not count,
+              because a person with write access can edit the text of another person.
+              A comment from before the last base change does not count, because the
+              base change altered the diff.
               """
               if not SHA_RE.fullmatch(sha):
                   return False, "Expected a full commit SHA."
               author = read_author(repo, pr)
+              changed_raw = read_pr(repo, pr)["last_base_change_at"]
+              changed = None
+              if changed_raw is not None:
+                  changed = parse_timestamp(changed_raw)
+                  if changed is None:
+                      raise ValueError("Invalid base change timestamp")
               for comment in read_comments(repo, pr):
                   user = comment.get("user")
                   if not isinstance(user, dict):
@@ -877,6 +887,12 @@ jobs:
                   match = (
                       AGENT_REVIEW_RE.fullmatch(body.strip()) if isinstance(body, str) else None
                   )
+                  created_raw = comment.get("created_at")
+                  created = parse_timestamp(created_raw)
+                  if created is None or comment.get("updated_at") != created_raw:
+                      continue
+                  if changed is not None and created <= changed:
+                      continue
                   if (
                       match is not None
                       and match.group(1) == sha
