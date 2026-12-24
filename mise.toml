@@ -1,4 +1,5 @@
 # Tool versions for `mise run check`. `brew audit` needs macOS or Homebrew and is not part of it.
+# Needs `ruby` on PATH (macOS, Homebrew and GitHub runners have it).
 [tools]
 actionlint = "1.7.12"
 shellcheck = "0.12.0"

@@ -12,8 +12,10 @@ casks.each do |path|
   text = File.read(path)
   token = File.basename(path, ".rb")
   errors << "#{path}: cask token must be #{token}" unless text.match?(/^cask "#{Regexp.escape(token)}" do$/)
-  errors << "#{path}: needs one `  version \"X.Y.Z\"` line" unless text.scan(/^  version "\d+\.\d+\.\d+"$/).size == 1
-  errors << "#{path}: needs one `  sha256` line with 64 hex digits" unless text.scan(/^  sha256 "[0-9a-f]{64}"$/).size == 1
+  %w[version sha256].zip([/\A  version "\d+\.\d+\.\d+"\n?\z/, /\A  sha256 "[0-9a-f]{64}"\n?\z/]).each do |key, shape|
+    lines = text.lines.grep(/^\s*#{key}\b/)
+    errors << "#{path}: needs exactly one well-formed `  #{key}` line" unless lines.size == 1 && lines.first.match?(shape)
+  end
   errors << "#{path}: url must use \#{version}" unless text.match?(/^  url "https:\/\/.*\#\{version\}/)
 end
 
